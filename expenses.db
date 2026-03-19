@@ -1,0 +1,154 @@
+import sqlite3
+
+# ✅ Get database connection
+def get_db_connection():
+    conn = sqlite3.connect("expenses.db")
+    conn.row_factory = sqlite3.Row  # Enables dictionary-like access
+    return conn
+
+# ✅ Create Users Table (Sign-Up & Login)
+def create_users_table():
+    conn = get_db_connection()
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL
+        );
+    ''')
+    conn.commit()
+    conn.close()
+
+# ✅ Register a new user
+def add_user(username, password):
+    try:
+        conn = get_db_connection()
+        conn.execute("INSERT INTO users (username, password) VALUES (?, ?)", (username, password))
+        conn.commit()
+        conn.close()
+        return True
+    except sqlite3.IntegrityError:
+        return False  # Username already exists
+
+# ✅ Check if user exists (Login)
+def check_user(username, password):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE username = ? AND password = ?", (username, password))
+    user = cursor.fetchone()
+    conn.close()
+    return user  # Returns None if user not found
+
+# ✅ Create Family Members Table
+def create_family_members_table():
+    conn = get_db_connection()
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS family_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            earning INTEGER DEFAULT 0,
+            income REAL DEFAULT 0
+        );
+    ''')
+    conn.commit()
+    conn.close()
+
+# ✅ Add a new family member
+def add_family_member(name, earning, income):
+    conn = get_db_connection()
+    conn.execute('INSERT INTO family_members (name, earning, income) VALUES (?, ?, ?)', 
+                 (name, 1 if earning else 0, income))
+    conn.commit()
+    conn.close()
+
+# ✅ Retrieve all family members
+def get_family_members():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, name, earning, income FROM family_members")
+    members = cursor.fetchall()
+    conn.close()
+    return [tuple(member) for member in members]
+
+# ✅ Calculate total income of earning members
+def calculate_total_income():
+    members = get_family_members()
+    total_income = sum(member[3] for member in members if member[2])  # Using index
+    return total_income
+
+# ✅ Create Expenses Table
+def create_expenses_table():
+    conn = get_db_connection()
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL,
+            description TEXT NOT NULL,
+            amount REAL NOT NULL,
+            date TEXT NOT NULL
+        );
+    ''')
+    conn.commit()
+    conn.close()
+
+# ✅ Add an Expense
+def add_expense(category, description, amount, date):
+    conn = get_db_connection()
+    conn.execute(
+        "INSERT INTO expenses (category, description, amount, date) VALUES (?, ?, ?, ?)",
+        (category, description, amount, date),
+    )
+    conn.commit()
+    conn.close()
+
+# ✅ Retrieve Expenses
+def get_expenses():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, category, description, amount, date FROM expenses")
+    expenses = cursor.fetchall()
+    conn.close()
+    return expenses
+
+# ✅ Update Expense
+def update_expense(expense_id, category, description, amount, date):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE expenses SET category = ?, description = ?, amount = ?, date = ? WHERE id = ?",
+        (category, description, amount, date, expense_id),
+    )
+    conn.commit()
+    conn.close()
+
+# ✅ Delete Expense
+def delete_expense(expense_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
+    conn.commit()
+    conn.close()
+
+# ✅ Update Family Member
+def update_family_member(member_id, name, earning_status, income):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE family_members SET name = ?, earning = ?, income = ? WHERE id = ?",
+        (name, earning_status, income, member_id),
+    )
+    conn.commit()
+    conn.close()
+
+# ✅ Delete Family Member
+def delete_family_member(member_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM family_members WHERE id = ?", (member_id,))
+    conn.commit()
+    conn.close()
+
+# ✅ Create tables when the app starts
+create_users_table()
+create_family_members_table()
+create_expenses_table()
